@@ -1,0 +1,17 @@
+[package]
+name = "ufs-shim"
+version = "0.1.0"
+description = "Cross-platform user mode file system shim"
+edition = "2024"
+rust-version = "1.96"
+authors = ["inschrift.spruch.raum <inschrift.spruch.raum@outlook.com>"]
+license = "MIT"
+repository = "https://github.com/inschrift-spruch-raum/ufs-shim"
+homepage = "https://github.com/inschrift-spruch-raum/ufs-shim"
+publish = true
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"
+
+[dependencies]
