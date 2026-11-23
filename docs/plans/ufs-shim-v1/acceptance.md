@@ -20,13 +20,13 @@
 
 ## 验证入口和证据
 
-**计划时已确认** [仓库清单](<../../../Cargo.toml>)与[模板入口](<../../../src/lib.rs>)，尚无下列集成目标、feature 或真实挂载命令，未执行构建与测试。**实施时**先按 [G1](<design/decisions.md#g1--固定版本工具链和真挂载环境>)核对工具，再由对应工作包建入口，经实际运行后记下精确命令；下列为拟定入口，不可当作今天可运行。命令的当前目录为仓库根。
+先按 [G1](<design/decisions.md#g1--固定版本工具链和真挂载环境>)核对工具和原生前置；实际执行记录、结果和缺口见[实施记录](<progress.md>)。仓库已提供[公开接口测试](<../../../tests/public_contract.rs>)和[真实挂载入口](<../../../tests/native_mount.rs>)。下列命令以仓库根为当前目录。
 
-| 入口（实施后） | 用途及预计命令 |
+| 入口 | 用途及命令 |
 | --- | --- |
 | 公开与共享 seam | 无驱动：`cargo test --no-default-features --test public_contract` 验外部调用；`cargo test --no-default-features --lib` 跑保留的共享成功路径，另以临时注入完成共享失败、额度、回退验收。 |
 | 每端构建与翻译 | 用 `cargo check --all-targets --no-default-features` 及其加 `--features <feature>` 的实际组合，配合相同组合 `cargo test … --lib`。分别检查 Linux fuser、WinFsp-only、Dokan-only、双候选，并查看 target 依赖隔离。只在相应 target 安装 SDK 或可用运行时；跨编译不验驱动。 |
-| 真实挂载 | 一个显式启用的 `native_mount` 集成入口；拟用 `cargo test --no-default-features --features <feature> --test native_mount -- --ignored --test-threads=1`，给测试程序提供可清理的隔离挂载目标。双候选装载矩阵使用**同一已构建外部产物**在隔离环境直接运行，不以每种环境重新编译掩盖装载问题。若某验收不能作为常驻用例，使用临时测试/程序或直接 OS 操作并留可重现步骤。 |
+| 真实挂载 | 将 `UFS_TEST_MOUNT` 指向一个可清理的隔离目标（Linux 私有空目录，Windows 未使用的本地盘符），再执行 `cargo test --locked --no-default-features --features <feature> --test native_mount -- --ignored --test-threads=1`。双候选装载矩阵使用**同一已构建外部产物**在隔离环境直接运行，不以每种环境重新编译掩盖装载问题。若某验收不能作为常驻用例，使用临时测试/程序或直接 OS 操作并留可重现步骤。 |
 | 整体回归 | `cargo fmt --all -- --check`、对支持组合运行 `cargo clippy --all-targets --no-default-features`（原生组合加对应 features）及文档/示例构建、`git diff --check`。记录 MSRV 1.96 与实际开发工具链组合；不用与本平台不匹配的 `--all-features` 替代矩阵。 |
 
 **保留范围：**从[共享常驻预算](<README.md#测试边界>)选成功样本：公开消费、一次完整无驱动挂载周期、必要的成功串行、可复用的一次基础真挂载读写；只在不重复且预算允许时加局部成功投影。验收中的拒绝、异常、故障注入、精细权限/缓存矩阵用直接步骤或可删临时验证；所有随仓库保留的测试专用支持均算 `T`。

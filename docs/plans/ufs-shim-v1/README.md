@@ -1,6 +1,6 @@
 # ufs-shim v1 实施计划
 
-> 状态：计划，未开始实施。设计基线：`6de5565ae382`。本文是唯一的计划入口；技术合同以[现有设计](<design/README.md>)为准。当前请求仅授权编写计划。
+> 状态：实施中，尚未通过三端交付验收。设计基线：`6de5565ae382`。本文是唯一的计划入口；技术合同以[现有设计](<design/README.md>)为准。已执行的检查及待补证据见[实施记录](<progress.md>)。
 
 ## 交付目标
 
@@ -30,13 +30,13 @@
 
 | 阶段 | 工作包 | 实施依赖 | 阶段出口 | 当前状态 |
 | --- | --- | --- | --- | --- |
-| 1 | [WP01 公共契约与 Cargo 边界](<tasks/01-public-contract.md>) | 设计基线 | 无驱动下游能实现和导入约定接口 | 未开始 |
-| 1 | [WP02 挂载控制与请求会话](<tasks/02-mount-session.md>) | WP01 | 无驱动走完生命周期，失败、重绑与额度检查可重现 | 未开始 |
-| 2 | [WP03 Linux fuser](<tasks/03-fuser.md>) | WP02 | Linux 上用同一下游完成 RO/RW 挂载及完整主路 | 未开始 |
-| 3 | [WP04 Windows WinFsp](<tasks/04-winfsp.md>) | WP02 | WinFsp 单候选接通并验证授权、两段删除和停止 | 未开始 |
-| 3 | [WP05 Windows Dokan](<tasks/05-dokan.md>) | WP02 | Dokan 单候选接通并验证 token、share、原生返回与晚到 I/O | 未开始 |
-| 4 | [WP06 Windows 双候选与装载](<tasks/06-windows-dual.md>) | WP04、WP05 | 下游进程在双候选配置下按 DLL/驱动可用性安全选型 | 未开始 |
-| 5 | [WP07 整合、回归与交付](<tasks/07-delivery.md>) | WP03、WP04、WP05、WP06 | [整体验收](<acceptance.md>)全通过，留可复验的使用与环境记录 | 未开始 |
+| 1 | [WP01 公共契约与 Cargo 边界](<tasks/01-public-contract.md>) | 设计基线 | 无驱动下游能实现和导入约定接口 | 公共接口已验证 |
+| 1 | [WP02 挂载控制与请求会话](<tasks/02-mount-session.md>) | WP01 | 无驱动走完生命周期，失败、重绑与额度检查可重现 | 无驱动路径已验证 |
+| 2 | [WP03 Linux fuser](<tasks/03-fuser.md>) | WP02 | Linux 上用同一下游完成 RO/RW 挂载及完整主路 | Linux 真挂载与回收已验证 |
+| 3 | [WP04 Windows WinFsp](<tasks/04-winfsp.md>) | WP02 | WinFsp 单候选接通并验证授权、两段删除和停止 | 通过：RO/RW、授权、两段删除、几何、ACL 拒绝及文件/卷稳定同步已实跑 |
+| 3 | [WP05 Windows Dokan](<tasks/05-dokan.md>) | WP02 | Dokan 单候选接通并验证 token、share、原生返回与晚到 I/O | 通过：RO/RW、授权、几何及真实文件屏障；就绪修复后同盘符和目录重绑通过 |
+| 4 | [WP06 Windows 双候选与装载](<tasks/06-windows-dual.md>) | WP04、WP05 | 下游进程在双候选配置下按 DLL/驱动可用性安全选型 | 通过：同一最终双选产物验证五环境，含重启后的真正缺席 |
+| 5 | [WP07 整合、回归与交付](<tasks/07-delivery.md>) | WP03、WP04、WP05、WP06 | [整体验收](<acceptance.md>)全通过，留可复验的使用与环境记录 | 通过：[A01–A11 逐项实证、快照与预算](<progress.md>) |
 
 跨轮次续作：从首个未完成包开始，记录实际验证的提交或工作树快照、平台与 feature、证据位置和未通过项，再更新表中状态。不能用阶段出口跳过依赖；验收环境不可用时记“未验证”，先做不依赖它的工作，不把任一平台自动移出交付。
 
@@ -52,4 +52,4 @@
 2. 从 [WP01](<tasks/01-public-contract.md>) 开始；逐包看所需设计、验收和后继，不需要先重读所有调研。
 3. 用[整体验收](<acceptance.md>)的 R→WP→A 映射判断能否交付。
 
-没有需要现在由用户决定的范围问题。**工程门槛尚未验证**：目标机及权限、Dokan 的可信取证是否覆盖所需主路、WinFsp/Dokan 装载隔离、实际同步作用域。各自的核验方法、失败影响和继续路径见[平台门槛](<design/decisions.md>)；门槛不通不能宣称三端交付。
+没有需要现在由用户决定的范围问题。已执行的目标机、权限、装载隔离及真实同步作用域检查见[实施记录](<progress.md>)。各工程门槛的核验方法、失败影响和继续路径见[平台门槛](<design/decisions.md>)；单独通过某个门槛不等于完成三端交付。
