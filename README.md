@@ -60,6 +60,27 @@ fn serve<F: Filesystem>(
 
 Only regular files and directories are in scope. Reparse points, alternate streams, POSIX links, writable cross-host coherence, arbitrary Windows ACL editing, and framework-specific extension hooks are not portable operations here. See the [adapter contracts](<docs/design/filesystem-adapter-contracts.md>) for authorization, cache and native operation details.
 
+## In-memory example
+
+Mount a private read-write volume with `hello.txt` at its root. Each file can hold up to 2 MiB. Data lives in memory until the process exits. [Example entry point](<examples/memfs/main.rs>) · [Storage implementation](<examples/memfs/store.rs>)
+
+On Linux, run the example on a new mount directory.
+
+```sh
+mkdir "$PWD/memfs-mount" &&
+  cargo run --locked --example memfs --features platform-fuser -- "$PWD/memfs-mount"
+```
+
+On Windows x86-64 MSVC, choose the feature for your installed backend and an unused drive letter.
+
+```powershell
+cargo run --locked --example memfs --features platform-winfsp -- 'M:\'
+# Or use Dokan
+cargo run --locked --example memfs --features platform-dokan -- 'M:\'
+```
+
+Open the mount point from another terminal or your file manager to read `hello.txt`, create files and directories, or rename and delete them. Press Enter in the example's terminal to unmount and wait for the session to stop. Closing standard input also triggers that shutdown.
+
 ## Validation
 
 ```sh

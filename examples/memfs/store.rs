@@ -1,12 +1,24 @@
-//! In-memory downstream shared by the native acceptance scenario. This is not
-//! a shipped filesystem or a fixture that claims stable storage.
+//! A volatile, owner-only filesystem shared by the example and the native smoke test.
+//!
+//! The namespace maps a parent ID and name to a node. Open handles retain the
+//! node across rename and unlink. The tree lock serializes namespace edits, and
+//! each node lock protects its data and attributes. Native permission checks
+//! gate requests, and each handle retains its own granted access.
 
 use std::collections::BTreeMap;
 use std::num::{NonZeroU16, NonZeroU32, NonZeroU64, NonZeroUsize};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
-use ufs::*;
+use ufs::{
+    AccessIntent, AttributePatch, Attributes, ClientLease, Config, CreateAttrs, CreateOwner,
+    DirCursor, DirItem, DirPage, Entry, Filesystem, FsError, FsResult, Growth, KindConstraint,
+    LinkId, Name, NameAt, NamespaceEdit, NamespaceResult, NodeAddress, NodeId, NodeKind,
+    OpenIntent, OpenMode, OpenOutcome, Opened, PosixAttrs, PreparedUnlink, ReadOutcome,
+    ReplacePolicy, RequestContext, ScanBudget, SharePolicy, ShareRights, SizeUpdate, SpaceInfo,
+    StartedScan, SyncLevel, SyncReceipt, SyncTarget, Target, TimeUpdate, Times, VolumeGeometry,
+    WindowsAttrs, WindowsAttrsPatch, WriteAt, WriteIntent, WriteOutcome, WriteSupport,
+};
 
 const FILE_CAPACITY: u64 = 2 * 1024 * 1024;
 const ROOT: NodeId = NodeId(NonZeroU64::MAX);
@@ -14,7 +26,7 @@ const ROOT: NodeId = NodeId(NonZeroU64::MAX);
 type NodeRef = Arc<Node>;
 type Location = (NodeId, Name);
 
-pub struct Store {
+pub struct MemFs {
     root: NodeRef,
     tree: Arc<Mutex<Tree>>,
     owner: (u32, u32),
@@ -47,9 +59,13 @@ pub struct Scan {
     items: Vec<DirItem<NodeRef>>,
 }
 
-impl Store {
-    pub fn new(uid: u32, gid: u32) -> Self {
-        let owner = (uid, gid);
+impl MemFs {
+    pub fn for_mount_owner() -> Self {
+        #[cfg(all(target_os = "linux", feature = "platform-fuser"))]
+        // SAFETY: neither effective identity query has caller preconditions.
+        let owner = unsafe { (libc::geteuid(), libc::getegid()) };
+        #[cfg(not(all(target_os = "linux", feature = "platform-fuser")))]
+        let owner = (0, 0);
         Self {
             owner,
             root: make_node(
@@ -347,7 +363,7 @@ fn delete_approval(tree: &Tree, node: &Node, kind: NodeKind) -> FsResult<()> {
     Ok(())
 }
 
-impl Store {
+impl MemFs {
     fn reserve_delete(&self, tree: &mut Tree, id: NodeId, at: Location) -> Box<dyn PreparedUnlink> {
         *tree.deleting.entry(id).or_insert(0) += 1;
         Box::new(Delete {
@@ -358,14 +374,14 @@ impl Store {
     }
 }
 
-impl Filesystem for Store {
+impl Filesystem for MemFs {
     type Node = NodeRef;
     type Handle = Open;
     type DirScan = Scan;
 
     fn init(&mut self, config: &mut Config) -> FsResult<()> {
         config.geometry = Some(VolumeGeometry {
-            label: Some("ufs native test".into()),
+            label: Some("ufs memfs".into()),
             sector_bytes: NonZeroU32::new(512).unwrap(),
             allocation_unit_bytes: NonZeroU32::new(4096).unwrap(),
             max_name_bytes: NonZeroU16::new(255).unwrap(),

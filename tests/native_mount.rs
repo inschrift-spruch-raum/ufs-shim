@@ -9,19 +9,14 @@ use std::path::PathBuf;
 
 use ufs::{AccessMode, DispatchPolicy, DurabilityRequirement, Mount, StopReport, VolumeOptions};
 
-#[path = "support/native.rs"]
-mod native;
+#[path = "../examples/memfs/store.rs"]
+mod memfs;
 
 #[test]
 #[ignore = "requires a private test mount target in UFS_TEST_MOUNT and the native driver"]
 fn reads_its_own_changes_across_rebind() {
     let target = PathBuf::from(std::env::var_os("UFS_TEST_MOUNT").expect("set UFS_TEST_MOUNT"));
-    #[cfg(target_os = "linux")]
-    // SAFETY: these identity queries have no caller preconditions.
-    let (uid, gid) = unsafe { (libc::geteuid(), libc::getegid()) };
-    #[cfg(windows)]
-    let (uid, gid) = (0, 0);
-    let store = native::Store::new(uid, gid);
+    let store = memfs::MemFs::for_mount_owner();
     store
         .seed(ufs::Name::parse("catalog.txt").unwrap(), b"from downstream")
         .unwrap();
