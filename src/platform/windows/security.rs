@@ -31,7 +31,7 @@ impl PrivateSecurity {
             unsafe { ConvertSidToStringSidW(user.User.Sid, &raw mut string_sid)? };
             let _free = Local(string_sid.0.cast());
             // SAFETY: the conversion returned a NUL-terminated string in LocalAlloc storage.
-            unsafe { string_sid.to_string() }.map_err(|_| ::windows::core::Error::from_win32())
+            unsafe { string_sid.to_string() }.map_err(::windows::core::Error::from)
         })??;
         // A protected DACL (not a NULL DACL). No ambient Administrators, Everyone,
         // or service/process identity grant, and no caller-supplied security state.
@@ -184,5 +184,20 @@ impl PrivateSecurity {
             return Err(FsError::AccessDenied);
         }
         Ok(granted)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use ::windows::Win32::Security::{IsValidSecurityDescriptor, PSECURITY_DESCRIPTOR};
+
+    use super::PrivateSecurity;
+
+    #[test]
+    fn process_security_descriptor_is_valid() {
+        let security = PrivateSecurity::for_process().expect("build process security descriptor");
+        let descriptor = PSECURITY_DESCRIPTOR(security.bytes().as_ptr().cast_mut().cast());
+        // SAFETY: the live storage contains a native self-relative security descriptor.
+        assert!(unsafe { IsValidSecurityDescriptor(descriptor) }.as_bool());
     }
 }

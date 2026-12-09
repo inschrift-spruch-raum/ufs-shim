@@ -73,7 +73,7 @@ impl<F: Filesystem> Context<F> {
         let bytes = self.security.bytes();
         if let Some(buffer) = destination {
             if buffer.len() < bytes.len() {
-                return Err(STATUS_BUFFER_OVERFLOW.into());
+                return Err(FspError::NTSTATUS(STATUS_BUFFER_OVERFLOW.0));
             }
             // SAFETY: the wrapper gives the byte capacity of a writable native
             // security descriptor buffer. The two allocations cannot overlap.
@@ -343,7 +343,7 @@ impl<F: Filesystem> FileSystemContext for Context<F> {
             return native(Err(FsError::Io));
         }
         if read.at_eof && read.count == 0 {
-            return Err(STATUS_END_OF_FILE.into());
+            return Err(FspError::NTSTATUS(STATUS_END_OF_FILE.0));
         }
         native(u32::try_from(read.count).map_err(|_| FsError::Io))
     }

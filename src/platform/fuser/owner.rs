@@ -136,8 +136,8 @@ impl<F: Filesystem> NativeOwner for Fuser<F> {
                 .expect("observed an attachment")
                 .detach_exact(id)
         };
-        // In the pinned fuser, even an error consumes its internal Mount. Only
-        // the observation below can establish that the attachment actually left.
+        // The fuser unmounter consumes its mount even on error. Only the mount
+        // table can confirm that the attachment actually left.
         self.stop_blocked = true;
         if self.attachment()? == Attachment::Gone {
             self.stop_accepted = true;

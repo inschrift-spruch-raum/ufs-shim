@@ -23,7 +23,7 @@ all = "warn"
 pedantic = "warn"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-fuser = { git = "https://github.com/cberner/fuser", rev = "c0420fc49d3f1ce09603beb127f392eb2726c2a1", default-features = false, optional = true }
+fuser = { version = "0.19", default-features = false, optional = true }
 libc = { version = "0.2", optional = true }
 
 [target.'cfg(windows)'.dependencies]
@@ -31,6 +31,6 @@ winfsp = { git = "https://github.com/SnowflakePowered/winfsp-rs", rev = "0cdd86a
 winfsp-sys = { git = "https://github.com/SnowflakePowered/winfsp-rs", rev = "0cdd86a6f1ecd38c89da6ccf3fe2fc3312e11d8f", package = "winfsp-sys", optional = true }
 dokan = { git = "https://github.com/dokan-dev/dokan-rust", rev = "ce2ec8565591d21ed5b58f8233e9d81a730823ad", optional = true }
 dokan-sys = { git = "https://github.com/dokan-dev/dokan-rust", rev = "ce2ec8565591d21ed5b58f8233e9d81a730823ad", optional = true }
-windows = { version = "0.61.1", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_Services"], optional = true }
+windows = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_Services"], optional = true }
 widestring = { version = "1", optional = true }
 winapi = { version = "0.3", optional = true }
